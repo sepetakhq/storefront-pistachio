@@ -1,11 +1,12 @@
-import { useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useConfig } from '@sepetakhq/storefront-kit/config/ConfigProvider';
-import { useHome } from '@sepetakhq/storefront-kit/hooks/queries';
+import { useHome, useRentals } from '@sepetakhq/storefront-kit/hooks/queries';
 import { qk } from '@sepetakhq/storefront-kit/api/queryKeys';
 import { serverNow } from '@sepetakhq/storefront-kit/api/client';
+import { rentalLine } from '@sepetakhq/storefront-kit/shared/format';
 
 import ProductCard from '../components/ProductCard.jsx';
 import { Tile } from '../components/Tile.jsx';
@@ -13,7 +14,7 @@ import { Img, SIZES } from '../ui/Img.jsx';
 import Icon from '../ui/Icon.jsx';
 import { CountdownCells } from '../ui/Countdown.jsx';
 import { EmptyState, ErrorState, ProductGridSkeleton, Skeleton } from '../ui/states.jsx';
-import { bannerTheme, campaignHeadline, featureMark, heroChips, sectionText, showCountdown, storyFacts } from '../lib/copy.js';
+import { bannerTheme, campaignHeadline, featureMark, heroChips, RENTALS_ID, sectionText, showCountdown, storyFacts } from '../lib/copy.js';
 
 /** Products beyond which the carousel earns its arrows. */
 export const RAIL_ARROWS_AFTER = 4;
@@ -39,6 +40,7 @@ export default function HomeRoute() {
       {sections.map((sec, i) => (
         <Section key={sec.id ?? i} sec={sec} hasCats={hasCats} />
       ))}
+      <Rentals />
     </main>
   );
 }
@@ -439,20 +441,86 @@ function Banner({ banner }) {
   );
 }
 
+/* --- rentals ----------------------------------------------------------- */
+
+/**
+ * The shop's rental items, after the merchant's sections, on the product
+ * card's frame. Each button is a plain link to the shop's booking page, on
+ * another host: no cart, no price logic. Nothing at all while there is
+ * nothing to book.
+ */
+export function Rentals() {
+  const { brand } = useConfig();
+  const items = useRentals().data?.items ?? [];
+  const ref = useRef(null);
+  const { hash } = useLocation();
+  // The header's link can arrive before this section has data; jump once it does.
+  useEffect(() => {
+    if (hash === `#${RENTALS_ID}` && items.length) ref.current?.scrollIntoView();
+  }, [hash, items.length]);
+  if (!items.length) return null;
+
+  const button = sectionText(brand.sections, 'rental_button');
+  return (
+    <section id={RENTALS_ID} ref={ref} className="pc-section" style={{ scrollMarginTop: 90 }}>
+      <div className="pc-inner">
+        <div className="pc-head">
+          <h2 className="pc-h2">{sectionText(brand.sections, 'rentals_title')}</h2>
+        </div>
+        <div className="pc-grid">
+          {items.map((it) => (
+            <article key={it.book_url} className="pc-card pc-rent">
+              <div className="pc-card-media">
+                <Img
+                  src={it.image}
+                  srcSet={it.image_srcset}
+                  sizes={SIZES.card}
+                  width={it.image_width}
+                  height={it.image_height}
+                  alt=""
+                  ratio="1/1"
+                  radius={0}
+                  fallback={<Tile label={it.name} size={26} />}
+                />
+              </div>
+              <div className="pc-card-body">
+                <span className="pc-card-name">{it.name}</span>
+                {rentalLine(it) && (
+                  <div className="pc-card-price">
+                    <span className="pc-price">{rentalLine(it)}</span>
+                  </div>
+                )}
+                <div className="pc-card-foot">
+                  <a href={it.book_url} className="pc-card-btn is-variant">
+                    {button}
+                  </a>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* --- states ------------------------------------------------------------- */
 
 function EmptyHome() {
   return (
-    <div className="pc-wrap" style={{ paddingTop: 60 }}>
-      <EmptyState
-        title="Toko sedang disiapkan"
-        body="Halaman depan belum diisi. Katalognya sudah bisa dilihat."
-        action={
-          <Link to="/katalog" className="pc-btn pc-btn-primary">
-            Lihat katalog
-          </Link>
-        }
-      />
+    <div>
+      <div className="pc-wrap" style={{ paddingTop: 60 }}>
+        <EmptyState
+          title="Toko sedang disiapkan"
+          body="Halaman depan belum diisi. Katalognya sudah bisa dilihat."
+          action={
+            <Link to="/katalog" className="pc-btn pc-btn-primary">
+              Lihat katalog
+            </Link>
+          }
+        />
+      </div>
+      <Rentals />
     </div>
   );
 }

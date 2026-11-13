@@ -272,7 +272,12 @@ export const DEFAULT_LABELS = {
   hero_chip_shipping_note: 'min. {free_shipping_min}',
   hero_chip_payment: 'Bayar aman',
   countdown_label: 'Berakhir dalam',
+  rentals_title: 'Disewakan',
+  rental_button: 'Pilih tanggal sewa',
 };
+
+/** The home page's rentals section, which the header's rentals link jumps to. */
+export const RENTALS_ID = 'disewakan';
 
 /**
  * One label: the merchant's section_copy text, trimmed, else the template's.

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -6,9 +8,13 @@ const config = { brand: { nav: [] } };
 vi.mock('@sepetakhq/storefront-kit/config/ConfigProvider', () => ({ useConfig: () => config }));
 const cart = { count: 0 };
 vi.mock('@sepetakhq/storefront-kit/cart/CartProvider', () => ({ useCart: () => cart }));
+const rentals = { data: undefined };
+vi.mock('@sepetakhq/storefront-kit/hooks/queries', () => ({ useRentals: () => rentals }));
 
 const { DrawerProvider, useDrawer } = await import('./CartDrawer.jsx');
 const Header = (await import('./Header.jsx')).default;
+// The real stylesheet, so the test sees what the browser would draw.
+const css = readFileSync(`${import.meta.dirname}/../styles.css`, 'utf8');
 
 afterEach(() => {
   cleanup();
@@ -26,8 +32,9 @@ function Where() {
   return <output data-testid="where">{pathname + search + (open ? ' drawer' : '')}</output>;
 }
 
-function setup({ nav = NAV, count = 0, at = '/' } = {}) {
-  config.brand = { nav, wordmark_primary: 'Toko', wordmark_accent: 'Contoh' };
+function setup({ nav = NAV, count = 0, at = '/', items, sections = {} } = {}) {
+  config.brand = { nav, sections, wordmark_primary: 'Toko', wordmark_accent: 'Contoh' };
+  rentals.data = items && { book_url: 'https://pesan.test/toko/sewa', items };
   config.tenant = { name: 'Toko Contoh' };
   cart.count = count;
   return render(
@@ -111,5 +118,51 @@ describe('Header', () => {
     fireEvent.submit(input.closest('form'));
     expect(screen.getByTestId('where').textContent).toBe('/katalog?q=almond');
     expect(document.getElementById('pc-search')).toBeNull();
+  });
+
+  describe('rentals link', () => {
+    const ITEMS = [{ name: 'Kamera', book_url: 'https://pesan.test/toko/sewa?p=kamera' }];
+
+    it('is absent while nothing is for rent, or the list has not loaded', () => {
+      setup({ items: [] });
+      fireEvent.click(menuButton());
+      expect(screen.queryByRole('link', { name: 'Disewakan' })).toBeNull();
+      cleanup();
+      setup();
+      expect(screen.queryByRole('link', { name: 'Disewakan' })).toBeNull();
+    });
+
+    it("jumps to the home page's section, in the nav and the menu, in the shop's words", () => {
+      setup({ items: ITEMS });
+      expect(screen.getByRole('link', { name: 'Disewakan' }).getAttribute('href')).toBe('/#disewakan');
+      fireEvent.click(menuButton());
+      expect(screen.getAllByRole('link', { name: 'Disewakan' })).toHaveLength(2);
+      // Already home, only the hash changes: the menu still gets out of the way.
+      fireEvent.click(screen.getAllByRole('link', { name: 'Disewakan' })[1]);
+      expect(menuButton().getAttribute('aria-expanded')).toBe('false');
+      cleanup();
+      setup({ items: ITEMS, sections: { rentals_title: 'Sewa alat' } });
+      expect(screen.getByRole('link', { name: 'Sewa alat' }).getAttribute('href')).toBe('/#disewakan');
+    });
+
+    // The heading can be 80 characters; in the desktop bar it stays one line.
+    it('keeps a long heading to one cut-short line in the desktop menu', () => {
+      const long = 'Koleksi Busana Pesta dan Kebaya yang Bisa Anda Sewa untuk Acara Spesial';
+      const sheet = document.head.appendChild(document.createElement('style'));
+      sheet.textContent = css;
+      setup({ items: ITEMS, sections: { rentals_title: long } });
+
+      const link = document.querySelector('.pc-nav a[href="/#disewakan"]');
+      const { whiteSpace, overflow, textOverflow, maxWidth } = getComputedStyle(link);
+      sheet.remove();
+      expect(link.textContent).toBe(long);
+      expect(link.getAttribute('title')).toBe(long);
+      expect({ whiteSpace, overflow, textOverflow, maxWidth }).toEqual({
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        maxWidth: '180px',
+      });
+    });
   });
 });

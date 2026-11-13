@@ -151,6 +151,10 @@ h1, h2, h3, h4 { font-family: var(--pc-display); color: var(--pc-deep); }
 .pc-wordmark-accent { font-size: 13px; font-weight: 500; color: var(--pc-deep); margin-top: 3px; line-height: 1; }
 .pc-nav { flex: 1; display: flex; justify-content: center; align-items: center; column-gap: clamp(16px, 2.4vw, 30px); row-gap: 6px; flex-wrap: wrap; }
 .pc-nav a { font-size: 15px; font-weight: 500; color: var(--pc-ink); padding: 6px 0; border-bottom: 2px solid transparent; white-space: nowrap; }
+/* The rentals link reads the merchant's heading, up to 80 characters: cut
+   short on one line so it can't wrap the bar. Not in the phone menu, where
+   a long one wraps. */
+.pc-nav a.pc-nav-cap { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 .pc-nav a:hover { color: var(--pc-green); }
 .pc-nav a.active { color: var(--pc-green); border-bottom-color: var(--pc-green); }
 .pc-header-tools { display: flex; align-items: center; gap: 2px; flex: none; margin-left: auto; margin-right: -8px; }
@@ -197,6 +201,8 @@ body[data-menu="1"] { overflow: hidden; }
 .pc-price.is-sale { color: var(--pc-sale); }
 .pc-compare { font-size: 13px; color: var(--pc-muted-2); text-decoration: line-through; white-space: nowrap; }
 .pc-card-foot { margin-top: auto; padding-top: 8px; display: flex; justify-content: center; }
+/* A rental card's price line is a sentence, so it wraps. */
+.pc-rent .pc-price { white-space: normal; }
 .pc-card-btn { min-height: 40px; padding: 0 18px; border-radius: 6px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; line-height: 1.2; }
 .pc-card-btn.is-add { background: var(--pc-green); color: var(--pc-white); }
 .pc-card-btn.is-add:hover { background: var(--pc-deep); color: var(--pc-white); }

@@ -3,10 +3,12 @@ import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-
 
 import { useConfig } from '@sepetakhq/storefront-kit/config/ConfigProvider';
 import { useCart } from '@sepetakhq/storefront-kit/cart/CartProvider';
+import { useRentals } from '@sepetakhq/storefront-kit/hooks/queries';
 
 import { BrandMark } from './BrandMark.jsx';
 import { useDrawer } from './CartDrawer.jsx';
 import Icon from '../ui/Icon.jsx';
+import { RENTALS_ID, sectionText } from '../lib/copy.js';
 
 /**
  * The sticky header, as the design draws it: from 820px one row with the
@@ -50,6 +52,17 @@ export default function Header() {
   }, [menu]);
 
   const hasTrack = brand.nav.some((n) => n.path === '/lacak');
+  // The home page's rentals section, only while it has something to book.
+  // Closes the menu itself: on the home page only the hash changes.
+  const rentals = useRentals().data?.items?.length > 0;
+  // The heading can be 80 characters; the nav cuts it short (styles.css),
+  // the full words on hover.
+  const rentalsTitle = sectionText(brand.sections, 'rentals_title');
+  const rentalsLink = rentals && (
+    <Link to={`/#${RENTALS_ID}`} onClick={() => setMenu(false)} title={rentalsTitle} className="pc-nav-cap">
+      {rentalsTitle}
+    </Link>
+  );
 
   return (
     <header className="pc-header" ref={headerRef}>
@@ -77,6 +90,7 @@ export default function Header() {
               {n.label}
             </NavLink>
           ))}
+          {rentalsLink}
         </nav>
 
         <div className="pc-header-tools">
@@ -110,6 +124,7 @@ export default function Header() {
               {n.label}
             </NavLink>
           ))}
+          {rentalsLink}
           {!hasTrack && <NavLink to="/lacak">Lacak pesanan</NavLink>}
         </nav>
       )}
