@@ -26,6 +26,7 @@ function setup(sections, brand = {}, rest = {}) {
   config.brand = { nav: [], heroImages: [], heroStats: [], sections: {}, ...brand };
   home.data = { sections };
   rentals.data = { book_url: 'https://pesan.test/toko/sewa', items: rest.rentals ?? [] };
+  rentals.isPending = Boolean(rest.rentalsPending);
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[rest.at ?? '/']}>
@@ -242,10 +243,16 @@ describe('HomeRoute', () => {
       expect(screen.getByRole('link', { name: 'Cek tanggal' }).getAttribute('href')).toBe(CAMERA.book_url);
     });
 
-    it('still shows under an empty home page', () => {
-      setup([], {}, { rentals: [CAMERA] });
-      expect(screen.getByText('Toko sedang disiapkan')).toBeTruthy();
+    it('is the whole home page of a shop with no sections, not "being set up"', () => {
+      const { container } = setup([], {}, { rentals: [CAMERA] });
+      expect(container.querySelector('main section#disewakan')).toBeTruthy();
       expect(screen.getByRole('link', { name: 'Pilih tanggal sewa' })).toBeTruthy();
+      expect(screen.queryByText('Toko sedang disiapkan')).toBeNull();
+    });
+
+    it('waits for the rentals before calling an empty home page empty', () => {
+      setup([], {}, { rentalsPending: true });
+      expect(screen.queryByText('Toko sedang disiapkan')).toBeNull();
     });
 
     it('jumps to the section when the address asks for it', () => {

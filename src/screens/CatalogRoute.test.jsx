@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const calls = [];
 const products = { pages: [{ products: [] }] };
+const rentals = { data: undefined };
 vi.mock('@sepetakhq/storefront-kit/hooks/queries', () => ({
+  useRentals: () => rentals,
   useCategories: () => ({ data: [{ key: 'wajah', label: 'Perawatan Wajah', subtitle: 'Serum & pelembap' }], isError: false }),
   useProducts: (params) => {
     calls.push(params);
@@ -24,6 +26,7 @@ beforeEach(() => {
   config.brand.sections = {};
   calls.length = 0;
   products.pages = [{ products: [] }];
+  rentals.data = undefined;
 });
 afterEach(cleanup);
 
@@ -115,5 +118,29 @@ describe('CatalogRoute', () => {
     open('/katalog?sale=1');
     expect(screen.getByRole('heading', { level: 1, name: 'Promo' })).toBeTruthy();
     expect(screen.getByText('Produk yang sedang diskon')).toBeTruthy();
+  });
+
+  describe('a shop with things to rent', () => {
+    const CAMERA = { name: 'Kamera', book_url: 'https://pesan.test/toko/sewa?p=kamera' };
+    const rentalLink = (c) => c.querySelector('a[href="/#disewakan"]');
+
+    it("points an empty catalogue at the rentals, in the shop's words", () => {
+      rentals.data = { book_url: 'https://pesan.test/toko/sewa', items: [CAMERA] };
+      config.brand.sections = { rentals_title: 'Sewa kamera' };
+      open('/katalog');
+      expect(screen.getByRole('link', { name: 'Sewa kamera' }).getAttribute('href')).toBe('/#disewakan');
+    });
+
+    it('adds nothing when there is nothing to rent', () => {
+      rentals.data = { book_url: '', items: [] };
+      const { container } = open('/katalog');
+      expect(rentalLink(container)).toBeNull();
+    });
+
+    it('adds nothing to an empty search', () => {
+      rentals.data = { book_url: 'https://pesan.test/toko/sewa', items: [CAMERA] };
+      const { container } = open('/katalog?q=durian');
+      expect(rentalLink(container)).toBeNull();
+    });
   });
 });
