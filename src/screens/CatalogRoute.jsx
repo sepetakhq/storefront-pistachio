@@ -19,8 +19,6 @@ export default function CatalogRoute() {
   const sort = sortOrDefault(params.get('sort'));
   const sale = params.get('sale') === '1';
   const q = (params.get('q') ?? '').trim();
-  // A rent-only shop has no products: point at what it does have.
-  const rentalsLink = useRentals().data?.items?.length > 0 && !q;
 
   const { brand, copy } = useConfig();
   const promoTitle = sectionText(brand.sections, 'promo_title');
@@ -40,6 +38,8 @@ export default function CatalogRoute() {
   const title = catalogTitle(filters, cats, promoTitle);
   const chips = catalogChips(cats, filters, sort, promoTitle);
   const filtered = Boolean(cat || sale || q);
+  // A rent-only shop has no products: its rentals are what the bare catalogue offers.
+  const rentalsLink = useRentals().data?.items?.length > 0 && !filtered;
   const current = cats.find((c) => c.key === cat);
   const sub = q ? 'Pencarian nama produk' : sale ? sectionText(brand.sections, 'promo_subtitle', copy) : current?.subtitle ?? '';
 
@@ -110,16 +110,15 @@ export default function CatalogRoute() {
             title={sale ? 'Belum ada promo saat ini' : 'Belum ada produk yang cocok'}
             body={q ? `Tidak ada produk bernama “${q}”. Coba kata kunci lain atau pilih kategori.` : sale ? 'Promo berikutnya akan muncul di sini.' : 'Coba kategori lain atau lihat semua produk.'}
             action={
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+              rentalsLink ? (
+                <Link to={`/#${RENTALS_ID}`} className="pc-btn pc-btn-primary">
+                  {sectionText(brand.sections, 'rentals_title')}
+                </Link>
+              ) : (
                 <Link to="/katalog" className="pc-btn pc-btn-primary">
                   Lihat semua produk
                 </Link>
-                {rentalsLink && (
-                  <Link to={`/#${RENTALS_ID}`} className="pc-btn pc-btn-outline">
-                    {sectionText(brand.sections, 'rentals_title')}
-                  </Link>
-                )}
-              </div>
+              )
             }
           />
         ) : (

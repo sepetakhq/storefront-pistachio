@@ -124,16 +124,30 @@ describe('CatalogRoute', () => {
     const CAMERA = { name: 'Kamera', book_url: 'https://pesan.test/toko/sewa?p=kamera' };
     const rentalLink = (c) => c.querySelector('a[href="/#disewakan"]');
 
-    it("points an empty catalogue at the rentals, in the shop's words", () => {
+    it("points the bare empty catalogue at the rentals, in the shop's words", () => {
       rentals.data = { book_url: 'https://pesan.test/toko/sewa', items: [CAMERA] };
       config.brand.sections = { rentals_title: 'Sewa kamera' };
       open('/katalog');
       expect(screen.getByRole('link', { name: 'Sewa kamera' }).getAttribute('href')).toBe('/#disewakan');
+    // The only action: "see all" would point back at this same empty page.
+    expect(screen.getByRole('link', { name: 'Sewa kamera' }).parentElement.children).toHaveLength(1);
     });
 
     it('adds nothing when there is nothing to rent', () => {
       rentals.data = { book_url: '', items: [] };
       const { container } = open('/katalog');
+      expect(rentalLink(container)).toBeNull();
+    });
+
+    it('adds nothing to an empty filtered page: cat=wajah', () => {
+      rentals.data = { book_url: 'https://pesan.test/toko/sewa', items: [CAMERA] };
+      const { container } = open('/katalog?cat=wajah');
+      expect(rentalLink(container)).toBeNull();
+    });
+
+    it('adds nothing to an empty filtered page: sale=1', () => {
+      rentals.data = { book_url: 'https://pesan.test/toko/sewa', items: [CAMERA] };
+      const { container } = open('/katalog?sale=1');
       expect(rentalLink(container)).toBeNull();
     });
 
