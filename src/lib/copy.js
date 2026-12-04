@@ -276,7 +276,7 @@ export const DEFAULT_LABELS = {
   rental_button: 'Pilih tanggal sewa',
 };
 
-/** The home page's rentals section, which the header's rentals link jumps to. */
+/** The home page's rentals section, which old /#disewakan links still reach. */
 export const RENTALS_ID = 'disewakan';
 
 /**

@@ -5,7 +5,7 @@ import { useConfig } from '@sepetakhq/storefront-kit/config/ConfigProvider';
 
 import ProductCard from '../components/ProductCard.jsx';
 import { EmptyState, ErrorState, InlineError, ProductGridSkeleton } from '../ui/states.jsx';
-import { SORTS, catalogChips, catalogTitle, RENTALS_ID, sectionText, sortOrDefault } from '../lib/copy.js';
+import { SORTS, catalogChips, catalogTitle, sectionText, sortOrDefault } from '../lib/copy.js';
 
 /**
  * The catalogue. Every filter lives in the URL -- `cat`, `sale`, `q`,
@@ -111,7 +111,7 @@ export default function CatalogRoute() {
             body={q ? `Tidak ada produk bernama “${q}”. Coba kata kunci lain atau pilih kategori.` : sale ? 'Promo berikutnya akan muncul di sini.' : rentalsLink ? null : 'Coba kategori lain atau lihat semua produk.'}
             action={
               rentalsLink ? (
-                <Link to={`/#${RENTALS_ID}`} className="pc-btn pc-btn-primary">
+                <Link to="/sewa" className="pc-btn pc-btn-primary">
                   {sectionText(brand.sections, 'rentals_title')}
                 </Link>
               ) : (

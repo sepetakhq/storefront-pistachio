@@ -9,6 +9,7 @@ import CheckoutRoute from './screens/CheckoutRoute.jsx';
 import OrderRoute from './screens/OrderRoute.jsx';
 import LookupRoute from './screens/LookupRoute.jsx';
 import About from './screens/About.jsx';
+import SewaRoute from './screens/SewaRoute.jsx';
 import NotFound from './screens/NotFound.jsx';
 
 /**
@@ -38,6 +39,7 @@ export const router = createBrowserRouter([
       { path: 'track/:token', element: <TrackRedirect /> },
       { path: 'lacak', element: <LookupRoute /> },
       { path: 'tentang', element: <About /> },
+      { path: 'sewa', element: <SewaRoute /> },
       { path: '*', element: <NotFound /> },
     ],
   },

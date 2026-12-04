@@ -458,8 +458,8 @@ function Banner({ banner }) {
 
 /**
  * The shop's rental items, after the merchant's sections, on the product
- * card's frame. Each button is a plain link to the shop's booking page, on
- * another host: no cart, no price logic. Nothing at all while there is
+ * card's frame. Each button opens /sewa, the booking page: no
+ * cart, no price logic. Nothing at all while there is
  * nothing to book.
  */
 export function Rentals() {
@@ -504,9 +504,9 @@ export function Rentals() {
                   </div>
                 )}
                 <div className="pc-card-foot">
-                  <a href={it.book_url} className="pc-card-btn is-variant">
+                  <BookLink href={it.book_url} className="pc-card-btn is-variant">
                     {button}
-                  </a>
+                  </BookLink>
                 </div>
               </div>
             </article>
@@ -549,4 +549,9 @@ function HomeSkeleton() {
       </div>
     </div>
   );
+}
+
+/** The server sends `/sewa?p=…`; an absolute address (an older API) leaves the site. */
+function BookLink({ href, ...rest }) {
+  return href?.startsWith('/') ? <Link to={href} {...rest} /> : <a href={href} {...rest} />;
 }

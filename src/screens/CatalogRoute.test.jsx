@@ -122,13 +122,13 @@ describe('CatalogRoute', () => {
 
   describe('a shop with things to rent', () => {
     const CAMERA = { name: 'Kamera', book_url: 'https://pesan.test/toko/sewa?p=kamera' };
-    const rentalLink = (c) => c.querySelector('a[href="/#disewakan"]');
+    const rentalLink = (c) => c.querySelector('a[href="/sewa"]');
 
     it("points the bare empty catalogue at the rentals, in the shop's words", () => {
       rentals.data = { book_url: 'https://pesan.test/toko/sewa', items: [CAMERA] };
       config.brand.sections = { rentals_title: 'Sewa kamera' };
       open('/katalog');
-      expect(screen.getByRole('link', { name: 'Sewa kamera' }).getAttribute('href')).toBe('/#disewakan');
+      expect(screen.getByRole('link', { name: 'Sewa kamera' }).getAttribute('href')).toBe('/sewa');
       // The only action: "see all" would point back at this same empty page.
       expect(screen.getByRole('link', { name: 'Sewa kamera' }).parentElement.children).toHaveLength(1);
       // No empty-catalogue sentence: for a rent-only shop the button says it all.

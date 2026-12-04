@@ -132,9 +132,9 @@ describe('Header', () => {
       expect(screen.queryByRole('link', { name: 'Disewakan' })).toBeNull();
     });
 
-    it("jumps to the home page's section, in the nav and the menu, in the shop's words", () => {
+    it("opens the booking page, in the nav and the menu, in the shop's words", () => {
       setup({ items: ITEMS });
-      expect(screen.getByRole('link', { name: 'Disewakan' }).getAttribute('href')).toBe('/#disewakan');
+      expect(screen.getByRole('link', { name: 'Disewakan' }).getAttribute('href')).toBe('/sewa');
       fireEvent.click(menuButton());
       expect(screen.getAllByRole('link', { name: 'Disewakan' })).toHaveLength(2);
       // Already home, only the hash changes: the menu still gets out of the way.
@@ -142,7 +142,7 @@ describe('Header', () => {
       expect(menuButton().getAttribute('aria-expanded')).toBe('false');
       cleanup();
       setup({ items: ITEMS, sections: { rentals_title: 'Sewa alat' } });
-      expect(screen.getByRole('link', { name: 'Sewa alat' }).getAttribute('href')).toBe('/#disewakan');
+      expect(screen.getByRole('link', { name: 'Sewa alat' }).getAttribute('href')).toBe('/sewa');
     });
 
     // The heading can be 80 characters; in the desktop bar it stays one line.
@@ -152,7 +152,7 @@ describe('Header', () => {
       sheet.textContent = css;
       setup({ items: ITEMS, sections: { rentals_title: long } });
 
-      const link = document.querySelector('.pc-nav a[href="/#disewakan"]');
+      const link = document.querySelector('.pc-nav a[href="/sewa"]');
       const { whiteSpace, overflow, textOverflow, maxWidth } = getComputedStyle(link);
       sheet.remove();
       expect(link.textContent).toBe(long);

@@ -210,9 +210,9 @@ describe('HomeRoute', () => {
       image_height: 800,
       from_price: 350000,
       from_label: '12 jam',
-      book_url: 'https://pesan.test/toko/sewa?p=kamera',
+      book_url: '/sewa?p=kamera',
     };
-    const TENT = { name: 'Tenda', image: '', image_srcset: '', image_width: 0, image_height: 0, from_price: null, from_label: '', book_url: 'https://pesan.test/toko/sewa?p=tenda' };
+    const TENT = { name: 'Tenda', image: '', image_srcset: '', image_width: 0, image_height: 0, from_price: null, from_label: '', book_url: '/sewa?p=tenda' };
 
     it('draws nothing while there is nothing to book', () => {
       const { container } = setup([HERO]);
@@ -241,6 +241,13 @@ describe('HomeRoute', () => {
       setup([HERO], { sections: { rentals_title: 'Sewa kamera', rental_button: 'Cek tanggal' } }, { rentals: [CAMERA] });
       expect(screen.getByRole('heading', { name: 'Sewa kamera' })).toBeTruthy();
       expect(screen.getByRole('link', { name: 'Cek tanggal' }).getAttribute('href')).toBe(CAMERA.book_url);
+    });
+
+    // An API from before /sewa sent the order app's address: leave the site.
+    it('opens an absolute booking address as a plain link', () => {
+      const url = 'https://pesan.test/toko/sewa?p=kamera';
+      setup([HERO], {}, { rentals: [{ ...CAMERA, book_url: url }] });
+      expect(screen.getByRole('link', { name: 'Pilih tanggal sewa' }).getAttribute('href')).toBe(url);
     });
 
     it('is the whole home page of a shop with no sections, not "being set up"', () => {
