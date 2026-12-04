@@ -21,7 +21,7 @@ export default function SewaRoute() {
   return (
     <main aria-label={title}>
       <section className="pc-pagehead" style={{ paddingTop: 40, paddingBottom: 40 }}>
-        <div style={{ maxWidth: 560, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ width: '100%', maxWidth: 560, margin: '0 auto', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 14 }}>
           <nav aria-label="Breadcrumb" className="pc-crumbs">
             <Link to="/">Beranda</Link>
             <span aria-hidden="true">/</span>

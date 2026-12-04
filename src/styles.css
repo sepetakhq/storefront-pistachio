@@ -56,6 +56,7 @@
   --sp-muted: var(--pc-muted);
   --sp-line: var(--pc-line-2);
   --sp-paper: var(--pc-white);
+  --sp-page: var(--pc-surface);
   --sp-soft: var(--pc-soft);
   --sp-danger: var(--pc-error);
   --sp-radius: 8px;
