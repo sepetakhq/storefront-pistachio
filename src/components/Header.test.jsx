@@ -123,6 +123,15 @@ describe('Header', () => {
   describe('rentals link', () => {
     const ITEMS = [{ name: 'Kamera', book_url: 'https://pesan.test/toko/sewa?p=kamera' }];
 
+    it('marks itself as the current page on /sewa, in the nav and the menu', () => {
+      setup({ items: ITEMS, at: '/sewa' });
+      fireEvent.click(menuButton());
+      const links = screen.getAllByRole('link', { name: 'Disewakan' });
+      expect(links).toHaveLength(2);
+      expect(links.map((a) => a.getAttribute('aria-current'))).toEqual(['page', 'page']);
+      expect(links.every((a) => a.classList.contains('active'))).toBe(true);
+    });
+
     it('is absent while nothing is for rent, or the list has not loaded', () => {
       setup({ items: [] });
       fireEvent.click(menuButton());

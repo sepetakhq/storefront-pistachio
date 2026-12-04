@@ -59,9 +59,9 @@ export default function Header() {
   // the full words on hover.
   const rentalsTitle = sectionText(brand.sections, 'rentals_title');
   const rentalsLink = rentals && (
-    <Link to="/sewa" onClick={() => setMenu(false)} title={rentalsTitle} className="pc-nav-cap">
+    <NavLink to="/sewa" onClick={() => setMenu(false)} title={rentalsTitle} className="pc-nav-cap">
       {rentalsTitle}
-    </Link>
+    </NavLink>
   );
 
   return (
