@@ -25,7 +25,7 @@ function setup(sections, brand = {}, rest = {}) {
   config.copy = (s) => (config.freeShipping ? String(s).replaceAll('{free_shipping_min}', config.freeShippingMinLabel) : '');
   config.brand = { nav: [], heroImages: [], heroStats: [], sections: {}, ...brand };
   home.data = { sections };
-  rentals.data = { book_url: 'https://pesan.test/toko/sewa', items: rest.rentals ?? [] };
+  rentals.data = { book_url: 'https://pesan.test/toko/sewa', items: rest.rentals ?? [], ...rest.rentalsData };
   rentals.isPending = Boolean(rest.rentalsPending);
   return render(
     <QueryClientProvider client={new QueryClient()}>
@@ -248,6 +248,23 @@ describe('HomeRoute', () => {
       const url = 'https://pesan.test/toko/sewa?p=kamera';
       setup([HERO], {}, { rentals: [{ ...CAMERA, book_url: url }] });
       expect(screen.getByRole('link', { name: 'Pilih tanggal sewa' }).getAttribute('href')).toBe(url);
+    });
+
+    // The API sends a few cards and how many there are in all; the booking
+    // page lists the rest.
+    it('links the booking page in the head when the shop rents more than the cards', () => {
+      const { container } = setup([HERO], { sections: { rentals_see_all: 'Semua sewaan' } }, { rentals: [CAMERA, TENT], rentalsData: { book_url: '/sewa', total: 111 } });
+      const link = [...container.querySelectorAll('#disewakan a')].find((a) => a.textContent.includes('Semua sewaan'));
+      expect(link?.getAttribute('href')).toBe('/sewa');
+    });
+
+    it('has no see-all without a total (an older API) or when every item has a card', () => {
+      for (const data of [{ book_url: '/sewa' }, { book_url: '/sewa', total: 2 }]) {
+        const { container } = setup([HERO], { sections: { rentals_see_all: 'Semua sewaan' } }, { rentals: [CAMERA, TENT], rentalsData: data });
+        expect(container.querySelector('#disewakan').textContent).not.toContain('Semua sewaan');
+        expect(container.querySelector('#disewakan a[href="/sewa"]')).toBeNull();
+        cleanup();
+      }
     });
 
     it('is the whole home page of a shop with no sections, not "being set up"', () => {

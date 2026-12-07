@@ -274,6 +274,7 @@ export const DEFAULT_LABELS = {
   countdown_label: 'Berakhir dalam',
   rentals_title: 'Disewakan',
   rental_button: 'Pilih tanggal sewa',
+  rentals_see_all: 'Lihat semua',
 };
 
 /** The home page's rentals section, which old /#disewakan links still reach. */
