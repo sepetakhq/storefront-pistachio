@@ -7,7 +7,7 @@ import CartDrawer, { DrawerProvider } from './components/CartDrawer.jsx';
 import Icon from './ui/Icon.jsx';
 import { sectionText } from './lib/copy.js';
 import UpdateBanner from './components/UpdateBanner.jsx';
-import { ConfigProvider } from '@sepetakhq/storefront-kit/config/ConfigProvider';
+import { ConfigProvider, storeProblem } from '@sepetakhq/storefront-kit/config/ConfigProvider';
 import { CartProvider } from '@sepetakhq/storefront-kit/cart/CartProvider';
 import { ToastProvider } from '@sepetakhq/storefront-kit/ui/ToastProvider';
 import { useHome, useProduct } from '@sepetakhq/storefront-kit/hooks/queries';
@@ -139,22 +139,26 @@ function Splash() {
  * real, and none should render as a broken page.
  */
 function StoreUnavailable({ error, onRetry }) {
-  const suspended = error?.status === 503;
+  // Only what the answer proves (kit storeProblem). Anything else -- a
+  // release, a restart, no connection -- is "reconnecting", and
+  // ConfigProvider keeps asking every few seconds.
+  const problem = storeProblem(error);
   // This tab is running a cached bundle older than anything the API still
   // speaks. Retrying re-sends the same dead version forever; only a reload
   // fetches a newer bundle. index.html is served no-cache, so it will.
-  const stale = error?.code === 'unsupported_api_version';
+  const stale = problem === 'stale';
 
-  let title = 'Toko tidak ditemukan';
+  let title = 'Menyambung ulang…';
   if (stale) title = 'Aplikasi perlu dimuat ulang';
-  else if (suspended) title = 'Toko sedang tidak aktif';
+  else if (problem === 'suspended') title = 'Toko sedang tidak aktif';
+  else if (problem === 'missing') title = 'Toko tidak ditemukan';
 
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--pc-white)' }}>
       <ErrorState
         error={error}
         title={title}
-        onRetry={stale ? () => window.location.reload() : suspended ? onRetry : undefined}
+        onRetry={stale ? () => window.location.reload() : problem === 'missing' ? undefined : onRetry}
       />
     </div>
   );

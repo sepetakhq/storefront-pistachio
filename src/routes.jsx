@@ -1,4 +1,5 @@
 import { Navigate, createBrowserRouter, useParams } from 'react-router-dom';
+import { ShopErrorScreen } from '@sepetakhq/storefront-kit/ui/ShopErrorScreen';
 
 import RootLayout from './RootLayout.jsx';
 import HomeRoute from './screens/HomeRoute.jsx';
@@ -26,6 +27,8 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <RootLayout />,
+    // A page that crashes while drawing gets a reload button, not a blank screen.
+    errorElement: <ShopErrorScreen />,
     children: [
       { index: true, element: <HomeRoute /> },
       { path: 'katalog', element: <CatalogRoute /> },
