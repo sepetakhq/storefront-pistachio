@@ -152,13 +152,14 @@ function StoreUnavailable({ error, onRetry }) {
   if (stale) title = 'Aplikasi perlu dimuat ulang';
   else if (problem === 'suspended') title = 'Toko sedang tidak aktif';
   else if (problem === 'missing') title = 'Toko tidak ditemukan';
+  else if (problem === 'offline') title = 'Belum ada toko online';
 
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--pc-white)' }}>
       <ErrorState
         error={error}
         title={title}
-        onRetry={stale ? () => window.location.reload() : problem === 'missing' ? undefined : onRetry}
+        onRetry={stale ? () => window.location.reload() : problem === 'missing' || problem === 'offline' ? undefined : onRetry}
       />
     </div>
   );
