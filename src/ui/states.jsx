@@ -160,6 +160,7 @@ const bodyText = {
 };
 
 const primaryButton = {
+  minHeight: 44, // a finger's width
   marginTop: 22,
   background: INK,
   color: CREAM,
