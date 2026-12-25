@@ -235,6 +235,13 @@ function Checkout({ onPlaced }) {
     setFormErr(err?.message || 'Checkout gagal. Coba lagi.');
   }
 
+  // In the code window while it is open (the page is behind it), else on the
+  // page: a buyer this shop knows orders without a code.
+  function sayFailed(message) {
+    if (otp && otpOpen) setOtp((o) => o && { ...o, error: message });
+    else setFormErr(message);
+  }
+
   function handleSendError(err) {
     if (err?.code === 'draft_expired') return resetDraft('Checkout kedaluwarsa. Ulangi ya.');
     if (err?.code === 'draft_consumed' || err?.code === 'order_exists') {
@@ -246,7 +253,7 @@ function Checkout({ onPlaced }) {
       setFormErr(err.message);
       return;
     }
-    setFormErr(err?.message || 'Gagal mengirim kode.');
+    sayFailed(err?.message || 'Gagal mengirim kode.');
   }
 
   function handleVerifyError(err) {
@@ -285,7 +292,7 @@ function Checkout({ onPlaced }) {
       setFormErr('Pesanan ini sudah dibuat. Cek email konfirmasimu atau buka Lacak Pesanan.');
       return;
     }
-    setOtp((o) => o && { ...o, error: err?.message || 'Verifikasi gagal. Coba lagi.' });
+    sayFailed(err?.message || 'Verifikasi gagal. Coba lagi.');
   }
 
   function resetDraft(message) {
