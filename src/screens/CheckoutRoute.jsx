@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -80,6 +80,9 @@ function Checkout({ onPlaced }) {
   // The draft is the first server-priced view of this cart, and the review
   // step exists so the buyer approves it before a code is spent.
   const [draft, setDraft] = useState(null);
+  // The draft a running request was sent for: its answer still needs it when
+  // the one on screen expired meanwhile.
+  const sentFor = useRef('');
   // Kept on the checkout screen, not in the cart: a code belongs to this
   // attempt at paying, and one left in localStorage would come back weeks
   // later as a discount the buyer never asked for again. It survives "Ubah
@@ -151,6 +154,7 @@ function Checkout({ onPlaced }) {
     onSuccess: (d) => {
       setFormErr('');
       setDraft(d);
+      sentFor.current = d.draft_id;
       // The review replaces the form; start it at the top, not wherever the
       // buyer's submit click left the page.
       window.scrollTo(0, 0);
@@ -161,9 +165,9 @@ function Checkout({ onPlaced }) {
   });
 
   const sendMutation = useMutation({
-    mutationFn: () => sendCheckoutCode(draft.draft_id),
+    mutationFn: () => sendCheckoutCode(sentFor.current),
     onSuccess: (res) => {
-      const state = recordSend(draft.draft_id);
+      const state = recordSend(sentFor.current);
       setOtpOpen(true);
       setOtp({
         channel: res.channel,
@@ -179,14 +183,15 @@ function Checkout({ onPlaced }) {
 
   const verifyMutation = useMutation({
     mutationFn: async (code) => {
-      const key = keyForAttempt(draft.draft_id, code);
+      const id = sentFor.current;
+      const key = keyForAttempt(id, code);
       try {
-        return await verifyCheckoutCode(draft.draft_id, code, key);
+        return await verifyCheckoutCode(id, code, key);
       } catch (err) {
         // A reused key with a different body is our bug, not the buyer's.
         // Mint a fresh one and try once more, transparently.
         if (err?.status === 422) {
-          return verifyCheckoutCode(draft.draft_id, code, resetKeyForAttempt(draft.draft_id, code));
+          return verifyCheckoutCode(id, code, resetKeyForAttempt(id, code));
         }
         throw err;
       }
@@ -211,7 +216,7 @@ function Checkout({ onPlaced }) {
       // then navigate. All three are batched into one render.
       onPlaced();
       clearCheckout();
-      clearCooldown(draft.draft_id);
+      clearCooldown(sentFor.current);
       cart.clear();
       setOtp(null);
       setOtpOpen(false);
@@ -245,12 +250,17 @@ function Checkout({ onPlaced }) {
   function handleSendError(err) {
     if (err?.code === 'draft_expired') return resetDraft('Checkout kedaluwarsa. Ulangi ya.');
     if (err?.code === 'draft_consumed' || err?.code === 'order_exists') {
+      setOtp(null);
+      setOtpOpen(false);
       return setFormErr('Pesanan ini sudah dibuat. Cek email konfirmasimu atau buka Lacak Pesanan.');
     }
     if (err?.status === 409 && err.code === 'unavailable') return handleDraftError(err);
     if (err?.status === 429) {
-      if (err.retryAfter) recordRetryAfter(draft.draft_id, err.retryAfter);
-      setFormErr(err.message);
+      if (err.retryAfter) {
+        const { nextAllowedAt } = recordRetryAfter(sentFor.current, err.retryAfter);
+        setOtp((o) => o && { ...o, nextAllowedAt });
+      }
+      sayFailed(err.message);
       return;
     }
     sayFailed(err?.message || 'Gagal mengirim kode.');
@@ -267,7 +277,7 @@ function Checkout({ onPlaced }) {
       return;
     }
     if (err?.status === 429) {
-      setFormErr(err.message);
+      sayFailed(err.message);
       return;
     }
     // Wrong code, expired code, too many attempts and a code bound to another
@@ -910,7 +920,8 @@ function Review({
         <button
           type="button"
           onClick={onEdit}
-          style={{ width: '100%', marginTop: 10, fontSize: 14, fontWeight: 600, color: 'var(--pc-body)' }}
+          disabled={sending || verifying}
+          style={{ opacity: sending || verifying ? 0.6 : 1, width: '100%', marginTop: 10, fontSize: 14, fontWeight: 600, color: 'var(--pc-body)' }}
         >
           Ubah pesanan
         </button>

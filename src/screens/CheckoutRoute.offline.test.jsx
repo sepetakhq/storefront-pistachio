@@ -1,6 +1,6 @@
 import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@sepetakhq/storefront-kit/api/client';
@@ -10,13 +10,16 @@ import { createQueryClient } from '@sepetakhq/storefront-kit/api/queryClient';
 // they typed stays, and nothing goes by itself once it is back.
 
 // This store's own words: the form's button, the review's, and the code's.
-const WORDS = { form: 'Buat pesanan', place: 'Buat pesanan', send: 'Kirim kode verifikasi' };
+const WORDS = { form: 'Buat pesanan', place: 'Buat pesanan', send: 'Kirim kode verifikasi', edit: 'Ubah pesanan', resend: /^Kirim ulang/, close: /^Batal/ };
 const CUT = 'Koneksi terputus. Periksa internetmu, lalu coba lagi.';
 
 const api = vi.hoisted(() => ({ createDraft: vi.fn(), sendCheckoutCode: vi.fn(), verifyCheckoutCode: vi.fn() }));
+const clear = vi.hoisted(() => vi.fn());
+// No wait between codes here: the ladder has its own tests in the kit.
+vi.mock('@sepetakhq/storefront-kit/checkout/otpCooldown', async (real) => ({ ...(await real()), recordSend: () => ({ nextAllowedAt: new Date(0).toISOString() }) }));
 vi.mock('@sepetakhq/storefront-kit/api/endpoints', async (real) => ({ ...(await real()), ...api }));
 vi.mock('@sepetakhq/storefront-kit/cart/CartProvider', () => ({
-  useCart: () => ({ items: [{ productId: 'p1', qty: 1 }], count: 1, isEmpty: false, clear: vi.fn() }),
+  useCart: () => ({ items: [{ productId: 'p1', qty: 1 }], count: 1, isEmpty: false, clear }),
 }));
 const product = { id: 'p1', slug: 'roti', name: 'Roti', price: 20000, images: [] };
 vi.mock('@sepetakhq/storefront-kit/cart/useCartLines', () => ({
@@ -46,8 +49,11 @@ async function review(over) {
   const client = createQueryClient();
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <CheckoutRoute />
+      <MemoryRouter initialEntries={['/checkout']}>
+        <Routes>
+          <Route path="/checkout" element={<CheckoutRoute />} />
+          <Route path="/pesanan/:token" element={<p>order page</p>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -62,6 +68,9 @@ async function review(over) {
 beforeEach(() => {
   window.scrollTo = () => {};
   Object.values(api).forEach((f) => f.mockReset());
+  clear.mockReset();
+  localStorage.clear();
+  sessionStorage.clear();
 });
 afterEach(() => {
   onlineManager.setOnline(true);
@@ -118,5 +127,59 @@ describe('paying with no internet', () => {
     offline(false);
     await new Promise((r) => setTimeout(r, 30));
     expect(api.verifyCheckoutCode).toHaveBeenCalledTimes(1);
+  });
+
+  // The window open on a code just sent.
+  async function codeWindow(over) {
+    await review(over);
+    fireEvent.click(button(WORDS.form));
+    await waitFor(() => expect(document.querySelector('[name="address"]')).toBeNull());
+    api.sendCheckoutCode.mockResolvedValueOnce({ channel: 'email', masked: 'u***@contoh.id', expires_in_seconds: 300 });
+    fireEvent.click(button(WORDS.send));
+    return screen.findByRole('dialog');
+  }
+  const enter = (dialog) => {
+    fireEvent.change(dialog.querySelector('input'), { target: { value: '123456' } });
+    fireEvent.keyDown(dialog.querySelector('input'), { key: 'Enter' });
+  };
+
+  it('a new code that was not sent, or has to wait, is said in the window, not behind it', async () => {
+    const dialog = await codeWindow();
+    api.sendCheckoutCode.mockImplementationOnce(cut);
+    fireEvent.click(button(WORDS.resend));
+    await waitFor(() => expect(dialog.textContent).toContain(CUT));
+    const wait = Object.assign(new ApiError(429, 'rate_limited', 'Coba lagi dalam 4 menit.'), { retryAfter: 240 });
+    api.sendCheckoutCode.mockImplementationOnce(() => Promise.reject(wait));
+    fireEvent.click(button(WORDS.resend));
+    await waitFor(() => expect(dialog.textContent).toContain('Coba lagi dalam 4 menit.'));
+    expect(dialog.textContent).not.toContain(CUT);
+    expect(screen.queryAllByRole('button', { name: WORDS.resend }).filter((b) => !b.disabled)).toEqual([]);
+  });
+
+  it('a check that fails after the window was closed is said on the page', async () => {
+    const dialog = await codeWindow();
+    let fail;
+    api.verifyCheckoutCode.mockImplementationOnce(() => new Promise((_ok, no) => (fail = no)));
+    enter(dialog);
+    await waitFor(() => expect(api.verifyCheckoutCode).toHaveBeenCalled());
+    fireEvent.click(button(WORDS.close));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await act(async () => fail(new ApiError(0, 'network', CUT)));
+    expect(await screen.findByText(CUT)).toBeTruthy();
+  });
+
+  it('an order on its way cannot be edited away, and lands even when the page expired meanwhile', async () => {
+    await review({ otp_required: false, expires_at: new Date(Date.now() + 700).toISOString() });
+    fireEvent.click(button(WORDS.form));
+    await waitFor(() => expect(document.querySelector('[name="address"]')).toBeNull());
+    let answer;
+    api.verifyCheckoutCode.mockImplementationOnce(() => new Promise((ok) => (answer = ok)));
+    fireEvent.click(button(WORDS.place));
+    await waitFor(() => expect(button(WORDS.edit).disabled).toBe(true));
+    // The countdown runs out and the form is back before the answer is.
+    await waitFor(() => expect(document.querySelector('[name="address"]')).toBeTruthy(), { timeout: 4000 });
+    await act(async () => answer({ data: { track_token: 'tok', order: { number: 'A-1', total: 30000, placed_at: '2026-12-25T00:00:00Z' }, payment: null } }));
+    expect(await screen.findByText('order page')).toBeTruthy();
+    expect(clear).toHaveBeenCalledTimes(1);
   });
 });
